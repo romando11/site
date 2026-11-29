@@ -170,8 +170,9 @@ button.linklike { font: inherit; color: var(--accent); background: none; border:
 .review blockquote p { margin: 0 0 .6em; }
 .review figcaption { color: var(--muted); font-size: 0.92rem; margin-top: 6px; }
 
-/* Телефон: текст не мельче 16 px, нажимаемое не ниже 44 px */
-@media (max-width: 600px) {
+/* Телефон и планшет (в том числе лёжа): текст не мельче 16 px, нажимаемое не ниже 44 px */
+@media (max-width: 1023px) {
+  .brand span { font-size: 1rem; }
   .nav, .under, .small, .badge, .article-meta, .crumbs, table, .site-footer, .menu-btn, .review figcaption, .consent, .photo { font-size: 1rem; }
   .brand { display: inline-block; padding: 10px 0; }
   .site-footer .nav a, .crumbs a { display: inline-block; padding: 11px 0; }
