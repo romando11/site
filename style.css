@@ -381,3 +381,4 @@ button.linklike { font: inherit; color: var(--accent); background: none; border:
 .h-final .btn-row { justify-content: center; }
 @media (min-width: 900px) { .h-hero .text-link { white-space: nowrap; font-size: 0.95rem; } .h-hero .btn-row { gap: 18px; } }
 @media (min-width: 1280px) { .home .brand span { font-size: 0.9rem; } }
+.h-what { font-size: 1rem; line-height: 1.5; color: var(--on-deep); opacity: 0.85; margin: 0 0 10px; max-width: 35rem; }
