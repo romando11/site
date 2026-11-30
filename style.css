@@ -232,6 +232,8 @@ button.linklike { font: inherit; color: var(--accent); background: none; border:
 .h-hero .btn-row { margin-top: 0; }
 .h-hero .text-link { color: var(--on-deep); padding: 12px 0; text-align: center; }
 .h-hero .text-link:hover { color: var(--sand); }
+.h-states { list-style: none; margin: 14px 0 0; padding: 0; display: flex; flex-wrap: wrap; gap: 8px; }
+.h-states li { margin: 0; padding: 6px 12px; border: 1px solid rgba(246, 241, 231, 0.3); border-radius: 999px; color: var(--on-deep); font-size: 1rem; line-height: 1.35; }
 .h-hero .under { color: var(--on-deep-muted); font-size: 1rem; margin: 6px 0 0; }
 .h-proof { list-style: none; margin: 30px 0 0; padding: 22px 0 0; border-top: 1px solid rgba(246, 241, 231, 0.18); display: grid; gap: 16px; }
 .h-proof li { margin: 0; color: var(--on-deep-muted); font-size: 1rem; line-height: 1.45; }
