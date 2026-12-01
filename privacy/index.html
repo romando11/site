@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; connect-src 'self'; base-uri 'self'; form-action 'none'; object-src 'none'">
+<meta name="referrer" content="strict-origin-when-cross-origin">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Политика конфиденциальности приложения Hermes YouTube | Роман Досеев</title>
+<meta name="description" content="Как приложение Hermes YouTube использует YouTube API Services и данные аккаунта Google: загрузка видео на канал владельца, какие данные хранятся, как отозвать доступ.">
+<link rel="canonical" href="https://doseev.com/privacy/">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Политика конфиденциальности приложения Hermes YouTube | Роман Досеев">
+<meta property="og:description" content="Как приложение Hermes YouTube использует YouTube API Services и данные аккаунта Google: загрузка видео на канал владельца, какие данные хранятся, как отозвать доступ.">
+<meta property="og:url" content="https://doseev.com/privacy/">
+<meta property="og:locale" content="ru_RU">
+<meta property="og:site_name" content="Роман Досеев">
+<meta property="og:image" content="https://doseev.com/og.png">
+<meta property="og:image:width" content="1200">
+<meta property="og:image:height" content="630">
+<meta name="twitter:card" content="summary_large_image">
+<link rel="icon" href="../favicon.ico" sizes="48x48">
+<link rel="icon" href="../favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="../apple-touch-icon.png">
+<link rel="manifest" href="../site.webmanifest">
+<meta name="theme-color" content="#2f5d50">
+<link rel="stylesheet" href="../style.css">
+</head>
+<body>
+<header class="site-header"><div class="wrap">
+<a class="brand" href="../">Роман Досеев <span>· EMDR-терапевт и коуч</span></a>
+<input type="checkbox" id="menu-toggle" class="menu-toggle" aria-label="Меню"><label for="menu-toggle" class="menu-btn" aria-hidden="true">Меню</label>
+<nav class="nav" aria-label="Разделы сайта"><a href="../sessii/">Сессия</a><a href="../soprovozhdenie/">Сопровождение</a><a href="../rabota-s-polem/">Практики и работа с полем</a><a href="../intensiv/">Интенсив</a><a href="../kurs/">Курс</a><a href="../blog/">Блог</a><a href="../o-romane/">О Романе</a></nav>
+</div></header>
+<main class="wrap">
+<p class="crumbs"><a href="../">Главная</a> / Политика конфиденциальности приложения</p>
+<h1>Политика конфиденциальности приложения «Hermes YouTube»</h1>
+<p class="article-meta">Редакция от <time datetime="2026-12-01">1 декабря 2026</time></p>
+<p class="lead">Это политика приложения для публикации видео на YouTube-канале. Политика сайта doseev.com – на странице <a href="../politika/">«Политика конфиденциальности»</a>.</p>
+
+<h2>Кто разработчик</h2>
+<p>Приложение сделано и используется частным образом: Роман Досеев, физическое лицо, владелец канала YouTube <a href="https://www.youtube.com/@romandoc">@romandoc</a>. Приложение не распространяется и не предназначено для публичного использования. Сайт приложения – <a href="../">doseev.com</a>.</p>
+
+<h2>Использование YouTube API Services</h2>
+<p>Приложение использует YouTube API Services: загружает видео на канал владельца и читает название и идентификатор канала, к которому выдан доступ. Используя приложение, вы соглашаетесь с <a href="https://www.youtube.com/t/terms">Условиями использования YouTube</a> и <a href="https://policies.google.com/privacy">Политикой конфиденциальности Google</a>.</p>
+
+<h2>Какие разрешения запрашиваются</h2>
+<ul>
+<li><strong>Загрузка видео на YouTube</strong> (<code>https://www.googleapis.com/auth/youtube.upload</code>) – публикация роликов на канал владельца и установка им статуса «Открытый доступ».</li>
+<li><strong>Просмотр аккаунта YouTube</strong> (<code>https://www.googleapis.com/auth/youtube.readonly</code>) – чтение идентификатора и названия канала, чтобы убедиться, что ролик уходит именно в канал @romandoc.</li>
+</ul>
+<p>Доступ к почте, контактам, календарю, файлам на Google Диске и другим сервисам Google не запрашивается.</p>
+
+<h2>Какие данные хранятся</h2>
+<ul>
+<li>Токен доступа к API YouTube – на сервере владельца, с правами доступа только для владельца.</li>
+<li>Служебная запись о том, какие файлы уже опубликованы, чтобы не выложить один ролик дважды.</li>
+<li>Заголовки и описания публикуемых роликов.</li>
+</ul>
+<p>Приложение не создаёт профилей пользователей, не собирает данные о зрителях, не использует файлы cookie для сбора данных, не продаёт и не передаёт данные третьим лицам, рекламным и аналитическим сервисам. Данные аккаунта Google используются только для вызовов API YouTube, описанных выше, и больше ни для чего.</p>
+
+<h2>Как отозвать доступ и удалить данные</h2>
+<p>Откройте <a href="https://myaccount.google.com/permissions">myaccount.google.com/permissions</a>, найдите «Hermes YouTube» и нажмите «Удалить доступ». Приложение сразу теряет возможность публиковать, а сохранённый токен перестаёт действовать. Удалить токен и служебные записи с сервера владелец может по просьбе, написав на почту ниже. Подробнее о доступе приложений к аккаунту: <a href="https://security.google.com/settings/security/permissions">security.google.com/settings/security/permissions</a>.</p>
+
+<h2>Связь</h2>
+<p>Вопросы по политике и работе приложения: <a href="mailto:2727600@gmail.com">2727600@gmail.com</a>.</p>
+<p>См. также <a href="../terms/">условия использования приложения</a>.</p>
+</main>
+<footer class="site-footer"><div class="wrap">
+<nav class="nav" aria-label="Разделы сайта внизу"><a href="../">Главная</a><a href="../sessii/">Сессия</a><a href="../soprovozhdenie/">Сопровождение</a><a href="../rabota-s-polem/">Практики и работа с полем</a><a href="../intensiv/">Интенсив</a><a href="../kurs/">Курс</a><a href="../blog/">Блог</a><a href="../o-romane/">О Романе</a></nav>
+<p>Роман Досеев, EMDR-терапевт и коуч. Индивидуальные сессии и сопровождение онлайн. Запись через Telegram-бот <a href="https://t.me/Intensivvnimaniebot?start=site">@Intensivvnimaniebot</a> или в личных сообщениях в Instagram <a href="https://www.instagram.com/roman_doseev/">@roman_doseev</a>.</p>
+<p>Работа с Романом – это не медицинская помощь: он не ставит диагнозов и не назначает лечение. Практики внимания лечение не заменяют. Если состояние тяжёлое, обратитесь к врачу.</p>
+<p><a href="https://t.me/evolutionConsciousness">Telegram-канал</a> · <a href="https://www.instagram.com/roman_doseev/">Instagram</a> · <a href="https://www.threads.net/@roman_doseev">Threads</a></p>
+<p class="small"><a href="../politika/">Политика конфиденциальности</a> · <a href="../soglasie/">Согласие на обработку данных</a> · <a href="../oferta/">Оферта</a> · <a href="../vozvrat/">Возврат</a> · <a href="../privacy/">Приложение YouTube</a> · <a href="../terms/">Условия приложения</a></p>
+</div></footer>
+</body>
+</html>
