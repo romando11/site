@@ -115,7 +115,7 @@ th { background: var(--soft); }
 
 /* Подвал */
 .site-footer { border-top: 1px solid var(--line); margin-top: 48px; padding: 24px 0 40px; color: var(--muted); font-size: 0.92rem; }
-.site-footer .nav { margin: 0 0 12px; }
+.site-footer .nav { margin: 0 0 12px; flex-wrap: wrap; white-space: normal; }
 
 @media (min-width: 720px) {
   body { font-size: 19px; }
@@ -147,15 +147,16 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .consent button:focus-visible { outline: 3px solid var(--accent); outline-offset: 3px; }
 button.linklike { font: inherit; color: var(--accent); background: none; border: 0; padding: 0; text-decoration: underline; text-underline-offset: 3px; cursor: pointer; }
 
-/* Компактное меню на телефоне (до 600 px): имя и кнопка «Меню» в одной строке, пункты раскрываются. Без JS. */
+/* Компактное меню: имя и кнопка «Меню» в одной строке, пункты раскрываются. Без JS.
+   Порог 1339 px (до 03.12 был 1023): с пунктом «По дате рождения» ряд из восьми ссылок помещается только на широком экране. */
 .menu-toggle, .menu-btn { display: none; }
-@media (max-width: 1023px) {
+@media (max-width: 1339px) {
   .site-header .wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; padding-top: 8px; padding-bottom: 6px; }
   .menu-toggle { display: block; position: absolute; opacity: 0; width: 1px; height: 1px; }
   .menu-btn { display: inline-block; cursor: pointer; border: 1px solid var(--line); border-radius: 8px; padding: 9px 16px; min-height: 44px; font-size: 0.95rem; color: var(--ink); background: var(--bg); }
   .menu-toggle:focus-visible + .menu-btn { outline: 3px solid var(--accent); outline-offset: 2px; }
   .menu-toggle:checked + .menu-btn { background: var(--card); }
-  .site-header .nav { display: none; flex-basis: 100%; flex-direction: column; margin-top: 6px; padding-bottom: 6px; }
+  .site-header .nav { display: none; flex-basis: 100%; flex-direction: column; margin-top: 6px; padding-bottom: 6px; white-space: normal; }
   .menu-toggle:checked ~ .nav { display: flex; }
   .site-header .nav a { padding: 10px 0; min-height: 44px; display: flex; align-items: center; }
 }
@@ -362,17 +363,17 @@ button.linklike { font: inherit; color: var(--accent); background: none; border:
   .h-know li { padding: 28px 24px; }
 }
 /* Шапка главной: полное меню только на широком экране, иначе кнопка «Меню» */
-@media (min-width: 1024px) and (max-width: 1279px) {
+@media (min-width: 1024px) and (max-width: 1339px) {
   .home .menu-toggle { display: block; position: absolute; opacity: 0; width: 1px; height: 1px; }
   .home .menu-btn { display: inline-block; cursor: pointer; border: 1px solid rgba(246, 241, 231, 0.35); border-radius: 8px; padding: 9px 16px; min-height: 44px; font-size: 1rem; }
   .home .site-header .nav { display: none; flex-basis: 100%; flex-direction: column; order: 4; margin-top: 6px; white-space: normal; }
   .home .menu-toggle:checked ~ .nav { display: flex; }
   .home .site-header .nav a { padding: 10px 0; min-height: 44px; display: flex; align-items: center; }
 }
-@media (max-width: 1279px) { .home .site-header .nav { order: 4; } }
-@media (min-width: 1280px) {
-  .home .site-header .wrap { flex-wrap: nowrap; }
-  .home .site-header .nav { font-size: 0.92rem; gap: 4px 18px; margin-left: auto; }
+@media (max-width: 1339px) { .home .site-header .nav { order: 4; } }
+@media (min-width: 1340px) {
+  .home .site-header .wrap { flex-wrap: nowrap; max-width: 80rem; }
+  .home .site-header .nav { font-size: 0.92rem; gap: 4px 14px; margin-left: auto; }
   .home .site-header .btn-head { margin-left: 8px; }
   .home .brand span { font-size: 0.82rem; }
 }
@@ -382,3 +383,17 @@ button.linklike { font: inherit; color: var(--accent); background: none; border:
 @media (min-width: 900px) { .h-hero .text-link { white-space: nowrap; font-size: 0.95rem; } .h-hero .btn-row { gap: 18px; } }
 @media (min-width: 1280px) { .home .brand span { font-size: 0.9rem; } }
 .h-what { font-size: 1rem; line-height: 1.5; color: var(--on-deep); opacity: 0.85; margin: 0 0 10px; max-width: 35rem; }
+
+/* Главная: вход в раздел «По дате рождения» (03.12). Один блок-ссылка между «Кто такой Роман» и отзывами. */
+.h-rz-sec > .wrap { padding-top: 0; padding-bottom: 56px; }
+.h-rz { display: grid; gap: 6px; background: var(--card); border: 1px solid var(--line); border-radius: 18px; padding: 24px 22px; text-decoration: none; color: var(--ink); }
+.h-rz:hover { border-color: var(--accent); color: var(--ink); }
+.h-rz-k { color: var(--accent); font-size: 1rem; letter-spacing: 0.02em; }
+.home main .h-rz .h-rz-t { font-family: var(--serif); font-weight: 400; font-size: 1.6rem; margin: 0; }
+.h-rz-d { color: var(--muted); max-width: 44rem; }
+.h-rz-go { color: var(--accent); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; margin-top: 6px; }
+@media (min-width: 720px) {
+  .h-rz-sec > .wrap { padding-bottom: 84px; }
+  .h-rz { padding: 32px 36px; }
+  .home main .h-rz .h-rz-t { font-size: 2rem; }
+}
