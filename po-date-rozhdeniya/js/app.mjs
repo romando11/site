@@ -2,13 +2,30 @@
 // Работает и на общей странице (/po-date-rozhdeniya/), и на страницах отдельных систем (у них <body data-sistema="...">).
 // Ничего не отправляет на сервер: расчёт идёт в браузере. Введённая дата живёт в памяти вкладки; в адресе страницы её нет
 // (js/adres.js убирает часть после # сразу при открытии), поэтому счётчик посещений её не видит.
-import { собрать, собратьПару, собратьГод, данныеКарты, датаСловами, начало } from './bloki.mjs';
+import { собрать, собратьПару, собратьГод, данныеКарты, датаСловами, начало, ЧТО_ВНУТРИ } from './bloki.mjs';
 import { esc } from './shemy.mjs';
 
 const $ = (id) => document.getElementById(id);
 const БАЗА = new URL('../', import.meta.url); // папка /po-date-rozhdeniya/
 const КЛЮЧ_ОТКЛИКОВ = 'raschet-otklik', КЛЮЧ_РАСЧЁТА = 'rz-raschet';
 const РЕЖИМ = (document.body.dataset.sistema || '').split(',').map((x) => x.trim()).filter(Boolean); // пусто – общая страница
+// Пошаговый режим с платной частью. Включается сборкой (флажок raschety_paywall в _tools/site-config.json): она ставит эти атрибуты на <body>.
+// Выключен – страница работает как раньше: все расчёты сразу.
+const ПЛАТНО = document.body.dataset.paywall === '1';
+const ПЛАТА = {
+  цена: document.body.dataset.cena || '',
+  кнопка: document.body.dataset.knopka || 'Открыть все расчёты',
+  ссылка: document.body.dataset.ssylka || 'https://t.me/Intensivvnimaniebot?start=raschet_full',
+  // бесплатные расчёты по порядку; «а/б» – первый, если он строится полностью (есть время и город), иначе второй
+  порядок: (document.body.dataset.besplatno || 'chisla,matrica-sudby,bodigraf/natalnaya-karta').split(',').map((x) => x.trim()).filter(Boolean),
+};
+// «Подробно» – будущий платный контент: показывается только при включённом режиме и только в оплаченных блоках.
+// Настоящей проверки оплаты пока нет. Для проверки вёрстки есть отладочный параметр ?debug_paid: он действует только на локальной копии
+// (localhost или 127.0.0.1); на рабочем сайте параметр игнорируется.
+const ОТЛАДКА = /[?&]debug_paid(=|&|$)/.test(location.search) && ['localhost', '127.0.0.1'].includes(location.hostname);
+const ОПЛАЧЕНО = ПЛАТНО && ОТЛАДКА;
+const ЗАМОК = ПЛАТНО && !ОПЛАЧЕНО; // платная часть закрыта: пошаговая выдача и карточка оплаты
+if (ЗАМОК && !РЕЖИМ.length) document.body.classList.add('rz-pay');
 const вставить = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
 const написать = (id, текст) => { const el = $(id); if (el) el.textContent = текст; };
 const спокойно = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -191,16 +208,32 @@ function уточнитьПояс(я, вход) {
 }
 
 // ---------- разметка блоков ----------
-const абзацHtml = (a) => `${a.заголовок ? `<h4>${esc(a.заголовок)}</h4>` : ''}${a.текст ? `<p>${esc(a.текст)}</p>` : ''}`;
+// «Подробно» в текстах – объект { суть: [абзацы], сила: [пункты], ловушка: [пункты], вопросы_на_неделю: [3], практика: { название, текст } };
+// старый вид (строка) тоже понимаем. Без оплаты или без поля остаётся «коротко».
+function подробныйHtml(п) {
+  if (!п) return '';
+  if (typeof п === 'string') return `<p>${esc(п)}</p>`;
+  if (typeof п !== 'object') return '';
+  const список = (x) => (Array.isArray(x) ? x : typeof x === 'string' ? [x] : []).filter((y) => typeof y === 'string' && y.trim());
+  const суть = список(п.суть), сила = список(п.сила), ловушка = список(п.ловушка), вопросы = список(п.вопросы_на_неделю);
+  const практика = п.практика && typeof п.практика === 'object' && п.практика.текст ? п.практика : null;
+  const html = `${суть.map((x) => `<p>${esc(x)}</p>`).join('')}${сила.length ? `<h5>Где ваша сила</h5><ul>${сила.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${ловушка.length ? `<h5>Где ловушка</h5><ul>${ловушка.map((x) => `<li>${esc(x)}</li>`).join('')}</ul>` : ''}${вопросы.length ? `<h5>Вопросы на неделю</h5><ol>${вопросы.map((x) => `<li>${esc(x)}</li>`).join('')}</ol>` : ''}${практика ? `<div class="rz-practice"><span>Практика${практика.название ? `: ${esc(String(практика.название).toLowerCase())}` : ''}</span><p>${esc(практика.текст)}</p></div>` : ''}`;
+  return html ? `<div class="rz-pd">${html}</div>` : '';
+}
+// текст значения: оплачено и есть «подробно» – расширенный, иначе «коротко»
+const глубина = (a) => (ОПЛАЧЕНО && a.подробный && подробныйHtml(a.подробный)) || (a.текст ? `<p>${esc(a.текст)}</p>` : '');
+const абзацHtml = (a) => `${a.заголовок ? `<h4>${esc(a.заголовок)}</h4>` : ''}${глубина(a)}`;
 const фактыHtml = (b) => (b.факты.length ? `<dl class="rz-facts">${b.факты.map((f) => `<div><dt>${esc(f.метка)}</dt><dd>${esc(f.значение)}</dd></div>`).join('')}</dl>` : '');
-const пунктHtml = (x) => `<div class="rz-d-i"><h4>${esc(x.название)}</h4>${x.html || `${x.заголовок ? `<p class="rz-d-t">${esc(x.заголовок)}</p>` : ''}${x.текст ? `<p>${esc(x.текст)}</p>` : ''}${x.вопрос ? `<p class="rz-d-q">${esc(x.вопрос)}</p>` : ''}`}</div>`;
+const пунктHtml = (x) => `<div class="rz-d-i"><h4>${esc(x.название)}</h4>${x.html || `${x.заголовок ? `<p class="rz-d-t">${esc(x.заголовок)}</p>` : ''}${глубина(x)}${x.вопрос ? `<p class="rz-d-q">${esc(x.вопрос)}</p>` : ''}`}</div>`;
 const практикаHtml = (b) => (b.практика ? `<div class="rz-practice"><span>Практика (1–3 минуты)${b.практика_название ? `: ${esc(b.практика_название.toLowerCase())}` : ''}</span><p>${esc(b.практика)}</p>${b.оговорка ? `<p class="rz-practice-n">${esc(b.оговорка)}</p>` : ''}</div>` : '');
 const ссылкаHtml = (b) => (b.ссылка ? `<p class="rz-ext"><a href="${esc(b.ссылка.href)}" rel="noopener nofollow" target="_blank">${esc(b.ссылка.текст)}</a></p>` : '');
 const фигураHtml = (b) => b.схема || (b.значение ? `<p class="rz-val">${esc(b.значение)}</p>` : '');
-function откликHtml(b, отклики) {
+function откликHtml(b, отклики, пошагово = false) {
+  if (пошагово && (!b.отклик || !b.абзацы.length)) return `<div class="rz-fb" data-fb="${esc(b.id)}"><button type="button" data-dalshe>Дальше</button></div>`;
   if (!b.отклик || !b.абзацы.length) return '';
   const выбран = отклики[b.id];
-  return `<div class="rz-fb" data-fb="${esc(b.id)}" role="group" aria-label="Узнаёте себя?"><span>Узнаёте себя?</span>${[['da', 'Да'], ['otchasti', 'Отчасти'], ['net', 'Нет']].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${выбран === v}">${t}</button>`).join('')}<em class="rz-fb-ok" role="status">${выбран ? 'Отмечено' : ''}</em></div>`;
+  const подсказка = пошагово ? '<p class="rz-fb-hint">Ответ откроет следующий расчёт.</p>' : '';
+  return `${подсказка}<div class="rz-fb" data-fb="${esc(b.id)}" role="group" aria-label="Узнаёте себя?"><span>Узнаёте себя?</span>${[['da', 'Да'], ['otchasti', 'Отчасти'], ['net', 'Нет']].map(([v, t]) => `<button type="button" data-v="${v}" aria-pressed="${выбран === v}">${t}</button>`).join('')}<em class="rz-fb-ok" role="status">${выбран ? 'Отмечено' : ''}</em></div>`;
 }
 // Полное содержимое блока: схема слева, всё остальное справа. «Ещё в этой системе» и паспорт свёрнуты, если не сказано раскрыть.
 function телоБлока(b, отклики, раскрыть = false) {
@@ -226,23 +259,23 @@ ${телоБлока(b, отклики, раскрыть)}
 </article>`;
 }
 // Короткий блок ленты: схема, главное значение, одно-два предложения и один вопрос. Остальное – под «Подробнее».
-function блокКратко(b, номер, отклики) {
-  const а = b.абзацы[0] || null, части = а ? начало(а.текст, 2) : { начало: '', остаток: '' };
+function блокКратко(b, номер, отклики, { предложений = 2, пошагово = false } = {}) {
+  const а = b.абзацы[0] || null, части = а ? начало(а.текст, предложений) : { начало: '', остаток: '' };
   const замок = b.замок ? `<p class="rz-lock-line">${esc(b.замок.текст)} <button type="button" class="rz-link" data-open="${esc(b.замок.поле)}">${esc(b.замок.кнопка)}</button></p>` : '';
   const внутри = [
-    части.остаток ? `<p>${esc(части.остаток)}</p>` : '', b.абзацы.slice(1).map(абзацHtml).join(''), фактыHtml(b), b.доп_схема ? `<div class="rz-b-fig">${b.доп_схема}</div>` : '', практикаHtml(b),
+    (ОПЛАЧЕНО && а?.подробный && подробныйHtml(а.подробный)) || (части.остаток ? `<p>${esc(части.остаток)}</p>` : ''), b.абзацы.slice(1).map(абзацHtml).join(''), фактыHtml(b), b.доп_схема ? `<div class="rz-b-fig">${b.доп_схема}</div>` : '', практикаHtml(b),
     b.пометки.map((п) => `<p class="rz-note">${esc(п)}</p>`).join(''), b.подробно.map(пунктHtml).join(''), ссылкаHtml(b),
     b.паспорт ? `<div class="rz-d-i"><h4>Паспорт системы</h4><p class="rz-pass-p">${esc(b.паспорт)}</p></div>` : '',
   ].join('');
-  return `<article class="rz-b rz-brief" id="b-${esc(b.id)}">
+  return `<article class="rz-b rz-brief${пошагово ? ' rz-step' : ''}" id="b-${esc(b.id)}">
 <header class="rz-b-h">${номер ? `<span class="rz-b-n">${String(номер).padStart(2, '0')}</span>` : ''}<div><h3>${esc(b.название)}</h3><p>${esc(b.суть || '')}</p></div></header>
 <div class="rz-b-grid">
 <div class="rz-b-fig">${фигураHtml(b)}</div>
 <div class="rz-b-txt">${b.заголовок ? `<p class="rz-b-title">${esc(b.заголовок)}</p>` : ''}${а?.заголовок ? `<h4>${esc(а.заголовок)}</h4>` : ''}${части.начало ? `<p>${esc(части.начало)}</p>` : ''}
 ${b.вопрос ? `<div class="rz-q"><span>Вопрос к себе</span><p>${esc(b.вопрос)}</p></div>` : ''}
-${b.расхождение ? `<p class="rz-diff">${esc(b.расхождение)}</p>` : ''}${замок}
-${внутри ? `<details class="rz-d rz-d-more"><summary>Подробнее</summary>${внутри}</details>` : ''}
-${откликHtml(b, отклики)}</div>
+${!пошагово && b.расхождение ? `<p class="rz-diff">${esc(b.расхождение)}</p>` : ''}${замок}
+${внутри && !пошагово ? `<details class="rz-d rz-d-more"><summary>Подробнее</summary>${внутри}</details>` : ''}
+${откликHtml(b, отклики, пошагово)}</div>
 </div>
 </article>`;
 }
@@ -251,6 +284,63 @@ const строкаHtml = (b, отклики) => `<details class="rz-acc" id="b-$
 const верхHtml = (карточки) => карточки.map((к) => `<li><a class="rz-tc" href="#b-${esc(к.якорь)}" data-go="b-${esc(к.якорь)}"><span class="rz-tc-z ${к.вид || ''} ${к.стихия ? 'el-' + к.стихия : ''}">${esc(к.знак)}</span><span class="rz-tc-t"><small>${esc(к.метка)}</small><strong>${esc(к.заголовок || '')}</strong>${к.подзаголовок ? `<em>${esc(к.подзаголовок)}</em>` : ''}</span></a></li>`).join('');
 const пунктыHtml = (пункты) => пункты.map((x) => `<li><h4>${esc(x.название)}</h4>${x.факт ? `<p class="rz-p-f">${esc(x.факт)}</p>` : ''}${x.заголовок ? `<p class="rz-p-t">${esc(x.заголовок)}</p>` : ''}${x.текст ? `<p>${esc(x.текст)}</p>` : ''}${x.вопрос ? `<p class="rz-p-q">${esc(x.вопрос)}</p>` : ''}</li>`).join('');
 const читатьОтклики = () => { try { return JSON.parse(localStorage.getItem(КЛЮЧ_ОТКЛИКОВ) || '{}') || {}; } catch (e) { return {}; } };
+
+// ---------- пошаговый режим: три бесплатных расчёта по очереди, дальше карточка-замок ----------
+const склСистем = (n) => { const d = n % 10, dd = n % 100; return d === 1 && dd !== 11 ? 'система' : d >= 2 && d <= 4 && (dd < 12 || dd > 14) ? 'системы' : 'систем'; };
+// Карточка оплаты. В ней только названия систем и что каждая показывает: личные значения в разметку не попадают.
+// закрытые – системы, которых человек ещё не видел; открытые – бесплатные, показанные коротко (в платной части они идут полностью).
+function замокHtml(закрытые, открытые = []) {
+  const n = закрытые.length;
+  const строка = (b, полностью) => {
+    const [имя, что] = ЧТО_ВНУТРИ[b.id] || [String(b.название).replace(/\s*[(:].*$/, ''), b.суть || ''];
+    return `<li><span class="rz-lk-n"><b>${esc(имя.replace(/ полностью$/, '') + (полностью ? ' полностью' : ''))}</b>${что ? `: ${esc(что)}` : ''}</span>${полностью ? '' : '<span class="rz-lk-v" aria-hidden="true">скрыто</span><span class="rz-vh">значение закрыто</span>'}</li>`;
+  };
+  let ещё = [];
+  try { ещё = JSON.parse(document.body.dataset.chto || '[]'); } catch (e) { ещё = []; }
+  return `<section class="rz-lockcard" id="rz-zamok" aria-labelledby="rz-zamok-h">
+<h3 id="rz-zamok-h">Ещё ${n} ${склСистем(n)} по вашей дате</h3>
+<div class="rz-lk-top"><a class="btn" href="${esc(ПЛАТА.ссылка)}" data-cta="paywall">${esc(ПЛАТА.кнопка)}</a>${ПЛАТА.цена ? `<span class="rz-cena">${esc(ПЛАТА.цена)}</span>` : ''}</div>
+<p class="rz-lk-h">Что вы получите</p>
+<ul class="rz-locked">${закрытые.map((b) => строка(b, false)).join('')}${открытые.map((b) => строка(b, true)).join('')}</ul>
+${ещё.length ? `<ul class="rz-lk-more">${ещё.map((x) => `<li>${esc(x.tekst || '')}</li>`).join('')}</ul>` : ''}
+<div class="rz-lk-top"><a class="btn" href="${esc(ПЛАТА.ссылка)}" data-cta="paywall">${esc(ПЛАТА.кнопка)}</a>${ПЛАТА.цена ? `<span class="rz-cena">${esc(ПЛАТА.цена)}</span>` : ''}</div>
+<p class="under">Откроется Telegram. Дату рождения мы туда не передаём.</p>
+</section>`;
+}
+let шаги = null; // { ids: [id бесплатных по порядку], открыто: сколько показано, все: [блоки] }
+function бесплатные(вид) {
+  const все = [...вид.блоки, ...вид.ещё], ids = [];
+  for (const запись of ПЛАТА.порядок) {
+    const варианты = запись.split('/').map((x) => x.trim()).filter(Boolean);
+    const годные = варианты.map((id) => все.find((b) => b.id === id)).filter(Boolean);
+    const выбор = годные.find((b) => !b.замок) || годные[годные.length - 1]; // «а/б»: первый без оговорки «нужно время», иначе последний
+    if (выбор && !ids.includes(выбор.id)) ids.push(выбор.id);
+  }
+  return { ids, все };
+}
+function показатьШаг(i, прокрутить) {
+  const место = $('rz-blocks'); if (!место || !шаги) return;
+  let html = '';
+  if (i < шаги.ids.length) {
+    const b = шаги.все.find((x) => x.id === шаги.ids[i]);
+    html = блокКратко(b, i + 1, {}, { предложений: 1, пошагово: true }); // прошлые ответы не подсвечиваем: каждый расчёт начинается с чистого вопроса
+  } else if (!$('rz-zamok')) {
+    html = замокHtml(шаги.все.filter((b) => !шаги.ids.includes(b.id)), шаги.все.filter((b) => шаги.ids.includes(b.id)));
+  }
+  if (!html) return;
+  место.insertAdjacentHTML('beforeend', html);
+  const новый = место.lastElementChild;
+  новый.classList.add('rz-in');
+  if (прокрутить) кЭлементу(новый);
+}
+function следующийШаг(система) {
+  if (!шаги) return;
+  const i = шаги.ids.indexOf(система);
+  if (i < 0 || i + 1 < шаги.открыто) return; // уже отвечали на этот блок
+  шаги.открыто = i + 2;
+  try { sessionStorage.setItem('rz-shag', JSON.stringify({ строка: текущий.строка, открыто: шаги.открыто })); } catch (e) { /* хранилище закрыто */ }
+  показатьШаг(i + 1, true);
+}
 
 // ---------- расчёт и вывод ----------
 let текущий = null; // { вход (как ввёл человек), уточнённый (с поправкой пояса), вид, строка }
@@ -279,6 +369,16 @@ async function показать(вход, { прокрутить = true } = {}) 
       const все = [...вид.блоки, ...вид.ещё], свои = РЕЖИМ.map((id) => все.find((b) => b.id === id)).filter(Boolean);
       вставить('rz-blocks', свои.length ? свои.map((b) => блокHtml(b, 0, отклики, true)).join('') : '<p class="rz-note">Этот расчёт сейчас на проверке и временно скрыт. Остальные системы по вашей дате доступны по ссылке ниже.</p>');
       const ост = $('rz-ostalnoe'); if (ост) ост.href = new URL(текущий.строка, БАЗА).href;
+      if (ЗАМОК) { // своя система бесплатно и целиком, остальные – замком
+        вставить('rz-zamok-box', замокHtml(все.filter((b) => !свои.includes(b))));
+        const блокСсылки = document.querySelector('.rz-ost'); if (блокСсылки) блокСсылки.hidden = true;
+      }
+    } else if (ЗАМОК) {
+      // общая страница, пошагово: сначала один расчёт; ответ «Узнаёте себя?» открывает следующий
+      шаги = { ...бесплатные(вид), открыто: 1 };
+      try { const было = JSON.parse(sessionStorage.getItem('rz-shag') || 'null'); if (было && было.строка === текущий.строка) шаги.открыто = Math.min(Math.max(1, было.открыто), шаги.ids.length + 1); } catch (e) { /* начнём с первого */ }
+      вставить('rz-blocks', '');
+      for (let i = 0; i < шаги.открыто; i++) показатьШаг(i, false);
     } else {
       вставить('rz-top', верхHtml(вид.верх));
       const зачем = $('zachem'), карточки = $('rz-top');
@@ -417,6 +517,8 @@ document.addEventListener('click', (ev) => {
     setTimeout(() => поле && поле.focus({ preventScroll: true }), 350);
     return;
   }
+  const дальше = t.closest('[data-dalshe]');
+  if (дальше) { if (ЗАМОК && !РЕЖИМ.length) следующийШаг(дальше.closest('.rz-fb').dataset.fb); return; }
   const fb = t.closest('.rz-fb button');
   if (fb) {
     const бокс = fb.closest('.rz-fb'), система = бокс.dataset.fb, ответ = fb.dataset.v;
@@ -426,6 +528,7 @@ document.addEventListener('click', (ev) => {
     // событие для счётчика, если он подключён; дата рождения в событие не попадает
     if (Array.isArray(window.dataLayer)) window.dataLayer.push({ event: 'raschet_otklik', sistema: система, otvet: ответ });
     document.dispatchEvent(new CustomEvent('raschet:otklik', { detail: { sistema: система, otvet: ответ } }));
+    if (ЗАМОК && !РЕЖИМ.length) следующийШаг(система);
   }
 });
 if ($('rz-edit')) $('rz-edit').addEventListener('click', () => { кЭлементу($('forma')); setTimeout(() => поля.д.focus({ preventScroll: true }), 350); });

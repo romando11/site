@@ -233,6 +233,38 @@
 .rz-karta-prev img { display: block; width: 100%; max-width: 300px; height: auto; border-radius: 12px; border: 1px solid var(--line); }
 .rz-link-field { display: block; width: 100%; font: inherit; font-size: 0.95rem; padding: 10px; border: 1px solid var(--line); border-radius: 8px; background: var(--card); color: var(--ink); margin-top: 6px; }
 .rz-soon-line { margin: 34px 0 0; font-size: 0.98rem; }
+/* Пошаговый режим (флажок raschety_paywall): на общей странице видны только бесплатные расчёты по очереди и карточка-замок */
+.rz-pay #rz-top, .rz-pay .rz-out .rz-h2, .rz-pay .rz-out .rz-h2 + .rz-sub, .rz-pay #rz-extra, .rz-pay #rz-god-box, .rz-pay #rz-segodnya-box, .rz-pay #rz-svod-box, .rz-pay #rz-para-box, .rz-pay .rz-act { display: none !important; }
+.rz-in { animation: rz-in 0.45s ease both; }
+@keyframes rz-in { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: reduce) { .rz-in { animation: none; } }
+.rz-lockcard { background: var(--deep); color: var(--on-deep); border-radius: 18px; padding: 22px 18px !important; margin: 16px 0 0; scroll-margin-top: 12px; }
+.rz-lockcard h3 { font-family: var(--serif); font-weight: 400; font-size: 1.5rem; margin: 0 0 12px; color: var(--on-deep); }
+.rz-locked { list-style: none; margin: 0 0 14px; padding: 0; display: grid; gap: 0; }
+.rz-locked li { margin: 0; display: flex; justify-content: space-between; align-items: center; gap: 14px; padding: 9px 0; border-bottom: 1px solid rgba(246, 241, 231, 0.14); }
+.rz-lk-n { min-width: 0; }
+.rz-lk-v { flex: 0 0 auto; color: var(--sand); filter: blur(5px); user-select: none; letter-spacing: 0.08em; }
+.rz-vh { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+.rz-lk-h { color: var(--sand); font-size: 0.85rem; letter-spacing: 0.08em; text-transform: uppercase; margin: 0 0 4px; }
+.rz-lk-n b { font-weight: 600; }
+.rz-lk-more { margin: 0 0 14px; padding-left: 1.2em; color: var(--on-deep); }
+.rz-lk-more li { margin-bottom: 0.35em; }
+.rz-lockcard .btn { background: var(--sand); color: var(--deep); border-radius: 999px; }
+.rz-lockcard .btn:hover { background: #f0d4a6; color: var(--deep); }
+.rz-lockcard a:focus-visible { outline: 3px solid var(--sand); outline-offset: 3px; }
+.rz-cena { font-family: var(--serif); font-size: 1.35rem; color: var(--on-deep); }
+.rz-lk-top { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 18px; margin: 0 0 16px; }
+.rz-lk-top .btn { flex: 1 1 14rem; }
+.rz-lockcard .rz-locked + .rz-lk-top, .rz-lockcard .rz-lk-more + .rz-lk-top { margin: 4px 0 6px; }
+.rz-fb-hint { font-size: 0.9rem; color: var(--muted); margin: 0 0 6px; }
+/* Расширенный текст «подробно» (платная глубина) */
+.rz-pd h5 { font-size: 0.82rem; letter-spacing: 0.06em; text-transform: uppercase; color: var(--accent); margin: 16px 0 6px; font-weight: 600; }
+.rz-pd ul, .rz-pd ol { margin: 0 0 10px; padding-left: 1.3em; }
+.rz-pd li { margin-bottom: 0.4em; }
+.rz-pd .rz-practice { margin: 14px 0 6px; }
+.rz-step .rz-fb { border-top: 0; padding-top: 0; }
+.rz-lockcard .under { color: var(--on-deep-muted); }
+.rz-fb [data-dalshe] { background: var(--accent); color: var(--accent-ink); }
 /* Страницы отдельных систем */
 .rz-ost { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin: 16px 0 0; }
 .rz-ost p { margin: 0; }
@@ -307,6 +339,8 @@
   .rz-acc-v { grid-column: 2; text-align: right; }
   .rz-punkty { grid-template-columns: 1fr 1fr; align-items: start; }
   .rz-para-top { padding: 30px 28px; }
+  .rz-lockcard { padding: 30px 28px !important; }
+  .rz-locked { grid-template-columns: 1fr 1fr; gap: 0 32px; }
   .rz-honest-grid { grid-template-columns: 1fr 1fr; }
   .rz-svod { padding: 30px 28px !important; }
   .rz-manual-row { grid-template-columns: 1fr 1fr 1fr; }
