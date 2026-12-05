@@ -2,13 +2,16 @@
 // Работает и на общей странице (/po-date-rozhdeniya/), и на страницах отдельных систем (у них <body data-sistema="...">).
 // Ничего не отправляет на сервер: расчёт идёт в браузере. Введённая дата живёт в памяти вкладки; в адресе страницы её нет
 // (js/adres.js убирает часть после # сразу при открытии), поэтому счётчик посещений её не видит.
-import { собрать, собратьПару, собратьГод, данныеКарты, датаСловами, начало, ЧТО_ВНУТРИ } from './bloki.mjs';
+import { собрать, собратьПару, собратьПаруПолностью, собратьГод, данныеКарты, датаСловами, начало, ЧТО_ВНУТРИ } from './bloki.mjs';
 import { esc } from './shemy.mjs';
 
 const $ = (id) => document.getElementById(id);
 const БАЗА = new URL('../', import.meta.url); // папка /po-date-rozhdeniya/
 const КЛЮЧ_ОТКЛИКОВ = 'raschet-otklik', КЛЮЧ_РАСЧЁТА = 'rz-raschet';
 const РЕЖИМ = (document.body.dataset.sistema || '').split(',').map((x) => x.trim()).filter(Boolean); // пусто – общая страница
+// Страница совместимости (/sovmestimost/): в одной форме две даты, результат – сопоставление двух расчётов.
+const ПАРА = document.body.dataset.stranica === 'sovmestimost';
+const ПАРА_ПЛАТНО = ПАРА && document.body.dataset.sovmPaywall === '1'; // флажок sovm_paywall в site-config.json; выключен – всё бесплатно
 // Пошаговый режим с платной частью. Включается сборкой (флажок raschety_paywall в _tools/site-config.json): она ставит эти атрибуты на <body>.
 // Выключен – страница работает как раньше: все расчёты сразу.
 const ПЛАТНО = document.body.dataset.paywall === '1';
@@ -25,7 +28,7 @@ const ПЛАТА = {
 const ОТЛАДКА = /[?&]debug_paid(=|&|$)/.test(location.search) && ['localhost', '127.0.0.1'].includes(location.hostname);
 const ОПЛАЧЕНО = ПЛАТНО && ОТЛАДКА;
 const ЗАМОК = ПЛАТНО && !ОПЛАЧЕНО; // платная часть закрыта: пошаговая выдача и карточка оплаты
-if (ЗАМОК && !РЕЖИМ.length) document.body.classList.add('rz-pay');
+if (ЗАМОК && !РЕЖИМ.length && !ПАРА) document.body.classList.add('rz-pay'); // страница совместимости от этого режима не зависит
 const вставить = (id, html) => { const el = $(id); if (el) el.innerHTML = html; };
 const написать = (id, текст) => { const el = $(id); if (el) el.textContent = текст; };
 const спокойно = () => window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -447,6 +450,7 @@ function показатьСегодня(я) {
 // ---------- события основной формы ----------
 $('rz-form').addEventListener('submit', (ev) => {
   ev.preventDefault();
+  if (ПАРА) { сравнитьИзФормы(); return; }
   const r = прочитатьФорму();
   if (r.ошибка) { сообщить('rz-err', r.ошибка); if (r.поле) r.поле.focus(); return; }
   показать(r.вход);
@@ -457,6 +461,77 @@ if ($('rz-more')) $('rz-more').addEventListener('toggle', () => { if ($('rz-more
 
 // ---------- совместимость: вторая дата ----------
 const город2 = полеГорода('rz2');
+
+// ---------- страница совместимости: две даты в одной форме ----------
+let пара = null; // { в1, в2, строка }
+const строкаВторого = (в) => вСтроку(в).replace(/^#/, '').split('&').map((x) => x.replace(/^([a-z0-9]+)=/, '$12=')).join('&');
+function второйИзСтроки(строка) {
+  const p = new URLSearchParams(String(строка || '').replace(/^#/, '').replace(/\+/g, '%2B')), q = new URLSearchParams();
+  for (const [k, v] of p) if (/2$/.test(k) && k !== 'p812') q.set(k.slice(0, -1), v); else if (k === 'p812') q.set('p81', v);
+  return изСтроки('#' + q.toString());
+}
+function второгоВФорму(в) {
+  const [г, м, д] = в.дата.split('-').map(Number);
+  $('rz2-d').value = д; $('rz2-m').value = String(м); $('rz2-y').value = г;
+  if ($('rz2-t')) $('rz2-t').value = в.время || '';
+  город2.задать(в.место);
+  if ((в.время || в.место) && $('rz2-more')) $('rz2-more').open = true;
+}
+const парныйПунктHtml = (x, сФигурой) => `<article class="rz-b rz-pair${сФигурой ? '' : ' rz-pair-s'}"${x.id ? ` id="p-${esc(x.id)}"` : ''}>
+<header class="rz-b-h"><div><h3>${esc(x.название)}</h3>${x.факт ? `<p>${esc(x.факт)}</p>` : ''}</div></header>
+<div class="rz-b-grid">${сФигурой && x.схема ? `<div class="rz-b-fig">${x.схема}${x.примечание ? `<p class="rz-cap">${esc(x.примечание)}</p>` : ''}</div>` : ''}
+<div class="rz-b-txt">${x.нужно ? `<p class="rz-note">${esc(x.нужно)}</p>` : ''}${x.заголовок ? `<h4>${esc(x.заголовок)}</h4>` : ''}${x.легко || x.по_разному ? `${x.легко ? `<p><b>Где вам легко.</b> ${esc(x.легко)}</p>` : ''}${x.по_разному ? `<p><b>Где вы устроены по-разному.</b> ${esc(x.по_разному)}</p>` : ''}` : (x.текст ? `<p>${esc(x.текст)}</p>` : '')}
+${(x.части || []).map((ч) => `<div class="rz-d-i"><h4>${esc(ч.заголовок)}</h4>${ч.текст ? `<p>${esc(ч.текст)}</p>` : ''}${ч.вопрос ? `<p class="rz-d-q">${esc(ч.вопрос)}</p>` : ''}</div>`).join('')}
+${x.вопрос ? `<div class="rz-q"><span>Вопрос друг к другу</span><p>${esc(x.вопрос)}</p></div>` : ''}</div>
+</div>
+</article>`;
+async function показатьПару(в1, в2, { прокрутить = true } = {}) {
+  const кнопка = $('rz-go');
+  кнопка.disabled = true; кнопка.textContent = 'Считаю…';
+  сообщить('rz-err', '');
+  try {
+    const [я, тк] = await Promise.all([ядро(), тексты()]);
+    const у1 = уточнитьПояс(я, в1), у2 = уточнитьПояс(я, в2);
+    const п = я.совместимость(у1.вход, у2.вход);
+    const вид = собратьПаруПолностью(п, тк, { точно1: Boolean(в1.время && в1.место), точно2: Boolean(в2.время && в2.место) });
+    if (!вид.верх.length) throw new Error('нет проверенных блоков совместимости');
+    пара = { в1, в2, строка: `${вСтроку(в1)}&${строкаВторого(в2)}` };
+    запомнить(пара.строка);
+    const кто = (в) => [датаСловами(в.дата), в.время, в.место?.название].filter(Boolean).join(', ');
+    написать('rz-who-line', `Первый: ${кто(в1)}. Второй: ${кто(в2)}.`);
+    const заметки = [...у1.заметки.map((x) => `Первый человек: ${x}`), ...у2.заметки.map((x) => `Второй человек: ${x}`)];
+    написать('rz-tz-note', заметки.join(' ')); if ($('rz-tz-note')) $('rz-tz-note').hidden = !заметки.length;
+    вставить('rz-blocks', вид.верх.map((x) => парныйПунктHtml(x, true)).join(''));
+    if (ПАРА_ПЛАТНО) {
+      вставить('rz-nizhe', '');
+      вставить('rz-zamok-box', `<section class="rz-lockcard" id="rz-zamok"><h3>Ещё ${вид.ниже.length} ${вид.ниже.length === 1 ? 'сопоставление' : 'сопоставлений'} по вашим датам</h3><ul class="rz-locked">${вид.ниже.map((x) => `<li><span class="rz-lk-n"><b>${esc(x.название)}</b></span><span class="rz-lk-v" aria-hidden="true">скрыто</span></li>`).join('')}</ul><div class="rz-lk-top"><a class="btn" href="${esc(ПЛАТА.ссылка)}" data-cta="sovm">${esc(ПЛАТА.кнопка)}</a>${ПЛАТА.цена ? `<span class="rz-cena">${esc(ПЛАТА.цена)}</span>` : ''}</div></section>`);
+    } else {
+      вставить('rz-nizhe', вид.ниже.map((x) => парныйПунктHtml(x, false)).join(''));
+      if ($('rz-nizhe-h')) $('rz-nizhe-h').hidden = !вид.ниже.length;
+    }
+    написать('rz-para-pass', вид.паспорт);
+    $('rz-out').hidden = false;
+    if (прокрутить) { const h = $('rz-out-h'); кЭлементу(h); h.focus({ preventScroll: true }); }
+  } catch (e) {
+    console.error(e);
+    сообщить('rz-err', 'Не получилось посчитать. Проверьте обе даты и попробуйте ещё раз.');
+  } finally {
+    кнопка.disabled = false; кнопка.textContent = 'Сравнить';
+  }
+}
+function сравнитьИзФормы() {
+  const r1 = прочитатьФорму();
+  if (r1.ошибка) { сообщить('rz-err', `Первый человек: ${r1.ошибка}`); if (r1.поле) r1.поле.focus(); return; }
+  const r2 = прочитатьДату('rz2');
+  if (r2.ошибка) { сообщить('rz-err', `Второй человек: ${r2.ошибка}`); ($('rz2-d') && (r2.поле || $('rz2-d'))).focus(); return; }
+  if (!город2.место() && город2.текст()) { сообщить('rz-err', 'Второй человек: выберите город из списка под полем или сотрите его.'); город2.поле.focus(); return; }
+  показатьПару(r1.вход, { дата: r2.дата, время: r2.время, место: город2.место() });
+}
+if (ПАРА) {
+  if ($('rz2-m') && !$('rz2-m').options.length) $('rz2-m').innerHTML = поля.м.innerHTML;
+  поляДаты('rz2', 'rz-err');
+  if ($('rz2-more')) $('rz2-more').addEventListener('toggle', () => { if ($('rz2-more').open) города(); });
+}
 if ($('rz2-form')) {
   if ($('rz2-m') && !$('rz2-m').options.length) $('rz2-m').innerHTML = поля.м.innerHTML;
   поляДаты('rz2', 'rz2-err');
@@ -534,11 +609,12 @@ document.addEventListener('click', (ev) => {
 if ($('rz-edit')) $('rz-edit').addEventListener('click', () => { кЭлементу($('forma')); setTimeout(() => поля.д.focus({ preventScroll: true }), 350); });
 if ($('rz-copy')) {
   $('rz-copy').addEventListener('click', async () => {
-    if (!текущий) return;
-    const ссылка = location.origin + location.pathname + текущий.строка, статус = $('rz-copied');
+    const строка = ПАРА ? пара?.строка : текущий?.строка;
+    if (!строка) return;
+    const ссылка = location.origin + location.pathname + строка, статус = $('rz-copied');
     try {
       await navigator.clipboard.writeText(ссылка);
-      статус.textContent = 'Ссылка скопирована. В ней есть ваша дата: отправляйте тем, кому доверяете.';
+      статус.textContent = ПАРА ? 'Ссылка скопирована. В ней есть обе даты: отправляйте тем, кому доверяете.' : 'Ссылка скопирована. В ней есть ваша дата: отправляйте тем, кому доверяете.';
     } catch (e) {
       // буфер обмена недоступен: показываем ссылку, чтобы её можно было скопировать руками
       статус.innerHTML = '<label>Скопируйте ссылку на свой расчёт:<input type="text" readonly class="rz-link-field"></label>';
@@ -559,7 +635,13 @@ if (зачемБлок) {
 
 // ---------- запуск ----------
 const сохранённый = изСтроки(вспомнить());
-if (сохранённый) { вФорму(сохранённый); показать(сохранённый, { прокрутить: false }); } else {
+if (ПАРА) {
+  const второй = второйИзСтроки(вспомнить());
+  if (сохранённый) вФорму(сохранённый);
+  if (второй) второгоВФорму(второй);
+  if (сохранённый && второй) показатьПару(сохранённый, второй, { прокрутить: false });
+  else (window.requestIdleCallback || ((f) => setTimeout(f, 800)))(() => { ядро().catch(() => {}); тексты(); });
+} else if (сохранённый) { вФорму(сохранённый); показать(сохранённый, { прокрутить: false }); } else {
   // подгружаем ядро заранее, пока человек вводит дату
   (window.requestIdleCallback || ((f) => setTimeout(f, 800)))(() => { ядро().catch(() => {}); тексты(); });
 }
