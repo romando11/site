@@ -159,6 +159,41 @@ export function кругНеба({ планеты, асц = null, mc = null, к�
   return svg(360, 360, 'sh-nebo', 'Круг неба рождения: двенадцать знаков зодиака и положения планет', b);
 }
 
+// ---------- Круг двух карт (синастрия): планеты первого на внутреннем кольце, второго – на внешнем ----------
+function развести(список, мин) {
+  const out = список.map((p) => ({ ...p, a: ((p.долгота % 360) + 360) % 360 })).sort((x, y) => x.a - y.a);
+  for (let шаг = 0; шаг < 40; шаг++) {
+    let двигали = false;
+    for (let i = 0; i < out.length; i++) {
+      const x = out[i], y = out[(i + 1) % out.length];
+      let d = y.a - x.a; if (i === out.length - 1) d += 360;
+      if (d < мин && out.length > 1) { const сдвиг = (мин - d) / 2; x.a -= сдвиг; y.a += сдвиг; двигали = true; }
+    }
+    if (!двигали) break;
+  }
+  return out;
+}
+export function кругДвоих({ первые, вторые }) {
+  const c = 180, Rвнеш = 174, Rзн = 146, R2 = 124, R1 = 92, Rвн = 68;
+  const угол = (λ) => Math.PI + (λ * Math.PI) / 180;
+  const pt = (λ, r) => [r1(c + r * Math.cos(угол(λ))), r1(c - r * Math.sin(угол(λ)))];
+  let b = `<circle cx="${c}" cy="${c}" r="${Rвнеш}" class="f-card k-line"/>`;
+  for (let i = 0; i < 12; i++) {
+    const [x1, y1] = pt(i * 30, Rвнеш), [x2, y2] = pt(i * 30 + 30, Rвнеш), [x3, y3] = pt(i * 30 + 30, Rзн), [x4, y4] = pt(i * 30, Rзн);
+    b += `<path d="M${x1} ${y1} A${Rвнеш} ${Rвнеш} 0 0 0 ${x2} ${y2} L${x3} ${y3} A${Rзн} ${Rзн} 0 0 1 ${x4} ${y4} Z" class="el-${ЗНАК_СТИХИЯ[i % 4]} soft k-line"/>`;
+    const [gx, gy] = pt(i * 30 + 15, (Rвнеш + Rзн) / 2);
+    b += `<text x="${gx}" y="${r1(gy + 6)}" text-anchor="middle" font-size="18" class="t-sym f-ink">${ЗНАКИ_ГЛИФ[i]}${VS}</text>`;
+  }
+  b += `<circle cx="${c}" cy="${c}" r="${Rзн}" class="f-none k-line"/><circle cx="${c}" cy="${c}" r="${(R1 + R2) / 2}" class="f-none k-line dash"/><circle cx="${c}" cy="${c}" r="${Rвн}" class="f-bg k-line"/>`;
+  const кольцо = (список, r, cls) => развести(список.filter((p) => ПЛАНЕТА_ГЛИФ[p.имя]), 13.5).map((p) => {
+    const [tx, ty] = pt(p.долгота, Rзн), [lx, ly] = pt(p.a, r);
+    return `<line x1="${tx}" y1="${ty}" x2="${lx}" y2="${ly}" class="k-muted thin"/><circle cx="${lx}" cy="${ly}" r="11.5" class="${cls} k-line"/><text x="${lx}" y="${r1(ly + 5.5)}" text-anchor="middle" font-size="16" class="t-sym f-ink">${ПЛАНЕТА_ГЛИФ[p.имя]}${VS}</text>`;
+  }).join('');
+  b += кольцо(вторые, R2, 'f-card') + кольцо(первые, R1, 'f-sand');
+  b += `<text x="${c}" y="${c - 4}" text-anchor="middle" font-size="11" class="f-muted">внутри – первый</text><text x="${c}" y="${c + 12}" text-anchor="middle" font-size="11" class="f-muted">снаружи – второй</text>`;
+  return svg(360, 360, 'sh-nebo', 'Круг двух карт: планеты первого человека на внутреннем кольце, второго – на внешнем', b);
+}
+
 // ---------- Фаза Луны ----------
 export function фазаЛуны(уголФазы, название = 'Фаза Луны') {
   const c = 40, R = 32, φ = ((уголФазы % 360) + 360) % 360;

@@ -275,6 +275,38 @@
 .rz-duo-z small { position: absolute; top: 100%; margin-top: 8px; left: 50%; transform: translateX(-50%); white-space: nowrap; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif; font-size: 0.85rem; color: var(--muted); }
 .rz-duo-r { align-self: center; margin-bottom: 30px; color: var(--muted); font-family: var(--serif); font-size: 1.2rem; }
 .rz-pair-s .rz-b-grid { grid-template-columns: 1fr !important; }
+/* Шапка пары и сферы разбора */
+.rz-shapka { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 16px 0 14px; }
+.rz-sh-col { background: var(--deep); color: var(--on-deep); border-radius: 16px; padding: 14px 12px 12px; min-width: 0; }
+.rz-sh-who { margin: 0; color: var(--sand); font-size: 0.85rem; letter-spacing: 0.06em; text-transform: uppercase; }
+.rz-sh-date { margin: 0 0 12px; font-family: var(--serif); font-size: 1.12rem; line-height: 1.25; }
+.rz-sh-z { display: flex; gap: 10px; flex-wrap: wrap; margin-bottom: 4px; }
+.rz-sh-z .rz-duo-z { width: 62px; height: 62px; font-size: 1.7rem; margin-bottom: 26px; }
+.rz-sh-z .rz-duo-z small { color: var(--on-deep-muted); font-size: 0.74rem; }
+.rz-sh-dl { margin: 6px 0 0; display: grid; gap: 0; }
+.rz-sh-dl div { display: flex; justify-content: space-between; gap: 8px; padding: 5px 0; border-top: 1px solid rgba(246, 241, 231, 0.14); font-size: 0.95rem; }
+.rz-sh-dl dt { color: var(--on-deep-muted); }
+.rz-sh-dl dd { margin: 0; text-align: right; }
+.rz-sovm .rz-toc { margin: 10px -20px 0; padding: 2px 20px 8px; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; -webkit-overflow-scrolling: touch; }
+.rz-sovm .rz-toc::-webkit-scrollbar { display: none; }
+.rz-sovm .rz-toc a { flex: 0 0 auto; white-space: nowrap; }
+.rz-sovm #rz-sf-ogovorka { font-size: 0.92rem; line-height: 1.5; margin-bottom: 4px; }
+.rz-tab table { font-size: 0.9rem; }
+.rz-tab th, .rz-tab td { padding: 6px 8px; }
+.rz-tab .rz-t td:first-child { white-space: normal; }
+.rz-sf { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 20px 16px !important; margin: 16px 0 0; scroll-margin-top: 12px; }
+.rz-sf > h3 { font-family: var(--serif); font-weight: 400; font-size: 1.6rem; margin: 0 0 8px; }
+.rz-sf-in { color: var(--muted); font-size: 1rem; margin: 0 0 6px; }
+.rz-fakt { border-top: 1px solid var(--line); padding: 14px 0 2px; margin-top: 12px; }
+.rz-fakt h4 { font-size: 1.15rem; margin: 0 0 2px; }
+.rz-fakt-src { font-size: 0.86rem; line-height: 1.4; color: var(--muted); margin: 0 0 8px; }
+.rz-fakt p:last-child { margin-bottom: 8px; }
+.rz-sf .rz-q { margin-top: 16px; }
+.rz-acc-sys { margin-top: 18px; }
+.rz-acc-sys .rz-b { border: 0; border-top: 1px solid var(--line); border-radius: 0; padding: 16px 0 6px; margin: 0; background: transparent; }
+.rz-acc-sys .rz-b:first-child { border-top: 0; }
+.rz-tab { border-top: 1px solid var(--line); padding-top: 12px; margin-top: 8px; }
+.rz-tab .sh-nebo { margin-bottom: 10px; }
 .rz-pass-box { margin-top: 16px; }
 /* Страницы отдельных систем */
 .rz-ost { background: var(--card); border: 1px solid var(--line); border-radius: 16px; padding: 18px; margin: 16px 0 0; }
@@ -350,6 +382,12 @@
   .rz-acc-v { grid-column: 2; text-align: right; }
   .rz-punkty { grid-template-columns: 1fr 1fr; align-items: start; }
   .rz-para-top { padding: 30px 28px; }
+  .rz-shapka { gap: 16px; max-width: 46rem; }
+  .rz-sovm .rz-toc { flex-wrap: wrap; overflow: visible; margin: 14px 0 0; padding: 0; }
+  .rz-sh-col { padding: 20px; }
+  .rz-sh-z .rz-duo-z { width: 76px; height: 76px; font-size: 2rem; }
+  .rz-sf { padding: 26px 28px !important; max-width: 46rem; }
+  .rz-sovm .rz-acc-sys { max-width: 46rem; }
   .rz-lockcard { padding: 30px 28px !important; }
   .rz-locked { grid-template-columns: 1fr 1fr; gap: 0 32px; }
   .rz-honest-grid { grid-template-columns: 1fr 1fr; }

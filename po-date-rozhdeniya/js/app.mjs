@@ -3,7 +3,7 @@
 // Ничего не отправляет на сервер: расчёт идёт в браузере. Введённая дата живёт в памяти вкладки; в адресе страницы её нет
 // (js/adres.js убирает часть после # сразу при открытии), поэтому счётчик посещений её не видит.
 import { собрать, собратьПару, собратьПаруПолностью, собратьГод, данныеКарты, датаСловами, начало, ЧТО_ВНУТРИ } from './bloki.mjs';
-import { esc } from './shemy.mjs';
+import { esc, кругДвоих } from './shemy.mjs';
 
 const $ = (id) => document.getElementById(id);
 const БАЗА = new URL('../', import.meta.url); // папка /po-date-rozhdeniya/
@@ -493,21 +493,41 @@ async function показатьПару(в1, в2, { прокрутить = true 
     const [я, тк] = await Promise.all([ядро(), тексты()]);
     const у1 = уточнитьПояс(я, в1), у2 = уточнитьПояс(я, в2);
     const п = я.совместимость(у1.вход, у2.вход);
-    const вид = собратьПаруПолностью(п, тк, { точно1: Boolean(в1.время && в1.место), точно2: Boolean(в2.время && в2.место) });
-    if (!вид.верх.length) throw new Error('нет проверенных блоков совместимости');
+    // круг двух карт для синастрии: положения планет каждого берём из его личного расчёта
+    let круг = '';
+    try {
+      const планеты = (в) => { const з = я.всё(в).западная; return з && з.проверено === true && з.планеты ? ['солнце', 'луна', 'меркурий', 'венера', 'марс', 'юпитер', 'сатурн', 'уран', 'нептун', 'плутон'].filter((k) => з.планеты[k] && (k !== 'луна' || в.время)).map((k) => ({ имя: k, долгота: з.планеты[k].долгота })) : []; };
+      const а = планеты(у1.вход), б2 = планеты(у2.вход);
+      if (а.length && б2.length) круг = кругДвоих({ первые: а, вторые: б2 });
+    } catch (e) { круг = ''; }
+    const вид = собратьПаруПолностью(п, тк, { точно1: Boolean(в1.время && в1.место), точно2: Boolean(в2.время && в2.место), время1: Boolean(в1.время), время2: Boolean(в2.время), круг });
+    if (!вид.сферы.length && !вид.верх.length) throw new Error('нет проверенных блоков совместимости');
     пара = { в1, в2, строка: `${вСтроку(в1)}&${строкаВторого(в2)}` };
     запомнить(пара.строка);
     const кто = (в) => [датаСловами(в.дата), в.время, в.место?.название].filter(Boolean).join(', ');
     написать('rz-who-line', `Первый: ${кто(в1)}. Второй: ${кто(в2)}.`);
     const заметки = [...у1.заметки.map((x) => `Первый человек: ${x}`), ...у2.заметки.map((x) => `Второй человек: ${x}`)];
     написать('rz-tz-note', заметки.join(' ')); if ($('rz-tz-note')) $('rz-tz-note').hidden = !заметки.length;
-    вставить('rz-blocks', вид.верх.map((x) => парныйПунктHtml(x, true)).join(''));
+    написать('rz-sf-ogovorka', вид.оговорка);
+    if ($('rz-sf-bez')) { $('rz-sf-bez').hidden = !вид.без_времени; написать('rz-sf-bez-t', вид.без_времени ? `${вид.без_времени} С временем разбор станет полнее.` : ''); }
+    // шапка пары: одна схема на двоих
+    вставить('rz-shapka', `<div class="rz-shapka">${вид.шапка.map((x, i) => `<div class="rz-sh-col"><p class="rz-sh-who">${esc(x.кто)}</p><p class="rz-sh-date">${esc(датаСловами((i ? в2 : в1).дата).replace(/ года$/, ''))}</p>
+<div class="rz-sh-z">${x.путь != null ? `<span class="rz-duo-z num">${esc(x.путь)}<small>число пути</small></span>` : ''}${x.стихия ? `<span class="rz-duo-z han el-${esc(x.стихия.класс)}">${esc(x.стихия.знак)}<small>${esc(x.стихия.имя)}</small></span>` : ''}</div>
+<dl class="rz-sh-dl">${x.солнце ? `<div><dt>Солнце</dt><dd>${esc(x.солнце)}</dd></div>` : ''}${x.луна ? `<div><dt>Луна</dt><dd>${esc(x.луна)}</dd></div>` : ''}${x.год ? `<div><dt>Год</dt><dd>${esc(x.год)}</dd></div>` : ''}</dl></div>`).join('')}</div>`);
+    const сфераHtml = (с) => `<section class="rz-sf" id="sf-${esc(с.якорь)}"><h3>${esc(с.заголовок)}</h3>${с.вступление ? `<p class="rz-sf-in">${esc(с.вступление)}</p>` : ''}
+${с.факты.map((ф) => `<div class="rz-fakt">${ф.заголовок ? `<h4>${esc(ф.заголовок)}</h4>` : ''}<p class="rz-fakt-src">${esc(ф.источник)}</p><p>${esc(ф.текст)}</p></div>`).join('')}
+${с.вопрос ? `<div class="rz-q"><span>Вопрос к паре</span><p>${esc(с.вопрос)}</p></div>` : ''}
+${с.практика ? `<div class="rz-practice"><span>Практика для двоих${с.практика.название ? `: ${esc(с.практика.название.toLowerCase())}` : ''}</span><p>${esc(с.практика.текст)}</p></div>` : ''}</section>`;
+    const открытые = ПАРА_ПЛАТНО ? вид.сферы.slice(0, 2) : вид.сферы, закрытые = ПАРА_ПЛАТНО ? вид.сферы.slice(2) : [];
+    вставить('rz-toc', `${открытые.map((с) => `<a href="#sf-${esc(с.якорь)}" data-go="sf-${esc(с.якорь)}">${esc(с.заголовок)}</a>`).join('')}${ПАРА_ПЛАТНО ? '' : '<a href="#po-sistemam" data-go="po-sistemam">По системам</a>'}`);
+    вставить('rz-blocks', открытые.map(сфераHtml).join(''));
+    const поСистемам = $('po-sistemam');
     if (ПАРА_ПЛАТНО) {
-      вставить('rz-nizhe', '');
-      вставить('rz-zamok-box', `<section class="rz-lockcard" id="rz-zamok"><h3>Ещё ${вид.ниже.length} ${вид.ниже.length === 1 ? 'сопоставление' : 'сопоставлений'} по вашим датам</h3><ul class="rz-locked">${вид.ниже.map((x) => `<li><span class="rz-lk-n"><b>${esc(x.название)}</b></span><span class="rz-lk-v" aria-hidden="true">скрыто</span></li>`).join('')}</ul><div class="rz-lk-top"><a class="btn" href="${esc(ПЛАТА.ссылка)}" data-cta="sovm">${esc(ПЛАТА.кнопка)}</a>${ПЛАТА.цена ? `<span class="rz-cena">${esc(ПЛАТА.цена)}</span>` : ''}</div></section>`);
+      вставить('rz-nizhe', ''); if (поСистемам) поСистемам.hidden = true;
+      вставить('rz-zamok-box', закрытые.length ? `<section class="rz-lockcard" id="rz-zamok"><h3>Ещё ${закрытые.length} ${закрытые.length === 1 ? 'сфера' : закрытые.length < 5 ? 'сферы' : 'сфер'} вашего разбора</h3><ul class="rz-locked">${закрытые.map((x) => `<li><span class="rz-lk-n"><b>${esc(x.заголовок)}</b></span><span class="rz-lk-v" aria-hidden="true">скрыто</span></li>`).join('')}<li><span class="rz-lk-n"><b>По системам</b>: числа, знаки и таблицы</span><span class="rz-lk-v" aria-hidden="true">скрыто</span></li></ul><div class="rz-lk-top"><a class="btn" href="${esc(ПЛАТА.ссылка)}" data-cta="sovm">${esc(ПЛАТА.кнопка)}</a>${ПЛАТА.цена ? `<span class="rz-cena">${esc(ПЛАТА.цена)}</span>` : ''}</div></section>` : '');
     } else {
-      вставить('rz-nizhe', вид.ниже.map((x) => парныйПунктHtml(x, false)).join(''));
-      if ($('rz-nizhe-h')) $('rz-nizhe-h').hidden = !вид.ниже.length;
+      вставить('rz-nizhe', `${вид.верх.map((x) => парныйПунктHtml(x, true)).join('')}${вид.ниже.map((x) => парныйПунктHtml(x, false)).join('')}${вид.таблицы.map((x) => `<div class="rz-d-i rz-tab"><h4>${esc(x.название)}</h4>${x.html}</div>`).join('')}`);
+      if (поСистемам) { поСистемам.hidden = !(вид.верх.length || вид.ниже.length || вид.таблицы.length); поСистемам.open = false; }
     }
     написать('rz-para-pass', вид.паспорт);
     $('rz-out').hidden = false;
