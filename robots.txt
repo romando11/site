@@ -2,3 +2,6 @@ User-agent: *
 Allow: /
 
 Sitemap: https://doseev.com/sitemap.xml
+
+# Яндекс: метка источника ?s=... не создаёт отдельную страницу
+Clean-param: s
